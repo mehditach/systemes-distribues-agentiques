@@ -98,9 +98,10 @@ public class EbankService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Les deux comptes doivent être différents");
         }
         // Une seule transaction : si une étape échoue, tout est annulé
-        enregistrer(sourceId, OperationType.DEBIT, amount, "Virement vers " + destinationId);
-        enregistrer(destinationId, OperationType.CREDIT, amount, "Virement de " + sourceId);
-        return "Virement de " + amount + " MAD effectué";
+        BankAccount source = enregistrer(sourceId, OperationType.DEBIT, amount, "Virement vers " + destinationId);
+        BankAccount destination = enregistrer(destinationId, OperationType.CREDIT, amount, "Virement de " + sourceId);
+        return "Virement de " + amount + " MAD effectué. Nouveaux soldes : " + sourceId + " = "
+                + source.getBalance() + " MAD, " + destinationId + " = " + destination.getBalance() + " MAD";
     }
 
     private BankAccount enregistrer(String accountId, OperationType type, BigDecimal montant, String libelle) {
