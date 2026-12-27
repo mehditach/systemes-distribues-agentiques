@@ -3,6 +3,7 @@ package ma.enset.agent.bots;
 import ma.enset.agent.AgentService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.requests.GatewayIntent;
@@ -47,6 +48,9 @@ public class BotDiscord extends ListenerAdapter {
     @Override
     public void onMessageReceived(MessageReceivedEvent evenement) {
         if (evenement.getAuthor().isBot()) return;
+        // Sur un serveur, le bot ne répond que si on le mentionne ; en message privé, toujours
+        if (evenement.isFromGuild()
+                && !evenement.getMessage().getMentions().isMentioned(evenement.getJDA().getSelfUser(), Message.MentionType.USER)) return;
         String texte = evenement.getMessage().getContentDisplay().trim();
         if (texte.isEmpty()) return;
         evenement.getChannel().sendTyping().queue();
