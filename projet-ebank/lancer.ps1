@@ -1,15 +1,15 @@
 # Lance les services du projet dans le bon ordre. Arret : .\arreter.ps1
 # Prerequis : .\mvnw.cmd clean package
-param([string]$Java = "java", [ValidateSet("auto", "openai", "ollama")][string]$Modele = "auto", [switch]$Attendre)
+param([string]$Java = "java", [ValidateSet("auto", "gemini", "openai", "ollama")][string]$Modele = "auto", [switch]$Attendre)
 Set-Location $PSScriptRoot
 # Tokens et cle : lus dans les variables d'environnement de l'utilisateur, jamais dans le code
-foreach ($n in "TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN", "EBANK_OPENAI_KEY") {
+foreach ($n in "TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN", "EBANK_GEMINI_KEY", "EBANK_OPENAI_KEY") {
     $v = [Environment]::GetEnvironmentVariable($n, "User")
     if ($v) { Set-Item "env:$n" $v }
 }
-# auto : OpenAI si une cle est enregistree, sinon Ollama
-if ($Modele -eq "auto") { $Modele = if ($env:EBANK_OPENAI_KEY) { "openai" } else { "ollama" } }
-$env:MODELE_IA = $Modele
+# auto : Gemini si sa cle est enregistree, sinon OpenAI, sinon Ollama
+if ($Modele -eq "auto") { $Modele = if ($env:EBANK_GEMINI_KEY) { "gemini" } elseif ($env:EBANK_OPENAI_KEY) { "openai" } else { "ollama" } }
+$env:MODELE_IA = if ($Modele -eq "gemini") { "google-genai" } else { $Modele }
 Write-Host "Modele IA : $Modele"
 New-Item -ItemType Directory -Force logs | Out-Null
 

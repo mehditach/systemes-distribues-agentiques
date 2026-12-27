@@ -23,6 +23,6 @@ cd angular-front; npm install; npx ng serve
 
 Tokens des bots : variables d'environnement `TELEGRAM_BOT_TOKEN` et `DISCORD_BOT_TOKEN`.
 
-Modèle IA : OpenAI si `EBANK_OPENAI_KEY` est enregistrée (`.\enregistrer-cle-openai.ps1`), sinon Ollama. Pour forcer : `.\lancer.ps1 -Modele ollama`.
+Modèle IA : Gemini si `EBANK_GEMINI_KEY` est enregistrée (`.\enregistrer-cle.ps1 gemini`), sinon OpenAI (`EBANK_OPENAI_KEY`), sinon Ollama. Pour forcer : `.\lancer.ps1 -Modele ollama`.
 
 Rapport : [rapport/Projet-Rapport-TACHTOUKT-Elmehdi.pdf](rapport/Projet-Rapport-TACHTOUKT-Elmehdi.pdf)

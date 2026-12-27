@@ -50,7 +50,7 @@ public class EbankAIAgent {
 
     /** Le petit modèle Ollama utilisé ici ne lit pas les images. */
     public boolean litLesPhotos() {
-        return "openai".equals(modele);
+        return !"ollama".equals(modele);
     }
 
     public Flux<String> chatStream(String question, String conversation) {
