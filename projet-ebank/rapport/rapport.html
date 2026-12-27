@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Projet - Elmehdi TACHTOUKT</title><style>
+@page{size:A4;margin:16mm} body{font:11pt/1.45 "Segoe UI",Arial;color:#222} h1{color:#0d6efd;margin-bottom:4px} h2{border-bottom:2px solid #0d6efd;padding-bottom:3px;margin-top:22px}
+table{border-collapse:collapse;width:100%} td,th{border:1px solid #bbb;padding:4px 8px;text-align:left} figure{margin:12px 0;break-inside:avoid;text-align:center} img{max-width:100%;max-height:210mm;border:1px solid #ccc} figcaption{font-style:italic;color:#555}
+pre{background:#f4f4f4;padding:8px;white-space:pre-wrap;font-size:9pt}</style></head><body>
+<h1>Projet : application bancaire en micro-services avec agent IA</h1>
+<p><b>Elmehdi TACHTOUKT</b> — Master II BDCC, ENSET Mohammedia — Systèmes Distribués Agentiques<br>
+Code : https://github.com/mehditach/systemes-distribues-agentiques/tree/main/projet-ebank</p>
+<h2>1. Architecture</h2>
+<pre>Angular 21 ──► Gateway (9999) ──► customer-service (8056)  ◄─┐
+                    │          ──► ebank-service (8057) ── OpenFeign + Resilience4j
+                    └────────► ebank-chatbot-service (8058) ── MCP Streamable ──► les deux services
+Telegram / Discord ─────────► ebank-chatbot-service ──► Ollama (llama3.2:3b)
+Services techniques : Eureka (8761), Config Server (8888)</pre>
+<table><tr><th>Module</th><th>Rôle</th></tr>
+<tr><td>discovery-service</td><td>Annuaire Eureka</td></tr><tr><td>config-service</td><td>Configuration centralisée (dossier config-repo)</td></tr>
+<tr><td>gateway-service</td><td>Routage dynamique et CORS</td></tr><tr><td>customer-service</td><td>Clients, outils MCP</td></tr>
+<tr><td>ebank-service</td><td>Comptes, versements, retraits, virements, relevé, outils MCP</td></tr>
+<tr><td>ebank-chatbot-service</td><td>Agent Spring AI avec mémoire, REST, streaming, Telegram, Discord</td></tr>
+<tr><td>angular-front</td><td>Comptes, clients, chatbot</td></tr></table>
+<h2>2. Services métier</h2>
+<p>Chaque service a sa base H2. Avant de créer un compte, ebank-service vérifie que le client existe. Un virement est une seule transaction.</p>
+<figure><img src="captures/1-eureka.png"><figcaption>Services inscrits dans Eureka</figcaption></figure><figure><img src="captures/2-swagger.png"><figcaption>API des comptes (Swagger)</figcaption></figure>
+<h2>3. Tolérance aux pannes</h2>
+<p>Tests faits par la passerelle. customer-service est ensuite arrêté :</p>
+<pre>GET  /ebank-service/accounts/CPT-001      200  "customer":{"name":"Mohamed", ...}
+POST /ebank-service/accounts (client 99)  404
+POST .../CPT-001/debit (999999 MAD)       400  (solde insuffisant)
+--- customer-service arrêté ---
+GET  /ebank-service/accounts/CPT-001      200  "customer":{"name":"non disponible", ...}
+POST /ebank-service/accounts              503  (compte non créé)</pre>
+<h2>4. Client Angular 21</h2>
+<p>Signaux, rxResource, formulaire signal, intercepteur pour l'indicateur de chargement, réponses en Markdown reçues en streaming.</p>
+<figure><img src="captures/3-angular-comptes.png"><figcaption>Comptes, relevé et création de compte</figcaption></figure><figure><img src="captures/4-angular-clients.png"><figcaption>Clients</figcaption></figure>
+<h2>5. Agent IA et MCP</h2>
+<p>Les méthodes métier annotées <code>@McpTool</code> sont les outils de l'agent. Hors sujet, il répond « JE NE SAIS PAS ».
+Le modèle est local (Ollama), sans clé d'API. mistral:7b a été essayé : trop lent sur cette machine et il n'appelait pas les outils.</p>
+<figure><img src="captures/5-angular-chatbot.png"><figcaption>Conversation avec l'agent, dont un virement réel</figcaption></figure>
+<h2>6. Lancement</h2>
+<pre>.\mvnw.cmd clean package
+.\lancer.ps1          (Ollama doit tourner ; arrêt : .\arreter.ps1)
+cd angular-front ; npm install ; npx ng serve</pre>
+<h2>7. Limites</h2>
+<p>Telegram et Discord démarrent, mais aucun message n'est encore montré ici. Les photos et PDF ne sont pas traités.
+Pas encore de sécurité (Keycloak), de Kafka ni de déploiement Docker. Un petit modèle local peut se tromper.</p>
+</body></html>
