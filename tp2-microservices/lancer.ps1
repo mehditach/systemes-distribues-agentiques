@@ -26,5 +26,8 @@ $p += Start-Service2 "billing-service"
 $options = @(); if ($ProfilGateway) { $options = @("--spring.profiles.active=$ProfilGateway") }
 $p += Start-Service2 "gateway-service" $options
 Wait-Port 8888
+# L'agent IA démarre en dernier : les serveurs MCP doivent être prêts (Ollama doit tourner)
+Wait-Port 8081; Wait-Port 8082; Wait-Port 8083
+$p += Start-Service2 "ai-agent-service"; Wait-Port 8087
 Write-Host "Architecture lancee : http://localhost:8761 (Eureka), http://localhost:8888 (Gateway)"
 if ($Attendre) { Wait-Process -Id $p.Id }

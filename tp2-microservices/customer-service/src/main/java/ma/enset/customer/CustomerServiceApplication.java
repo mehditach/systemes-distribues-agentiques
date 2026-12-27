@@ -1,5 +1,7 @@
 package ma.enset.customer;
 
+import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 import ma.enset.customer.entities.Customer;
 import ma.enset.customer.repositories.CustomerRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -17,6 +19,12 @@ public class CustomerServiceApplication {
     }
 
     /** Ajoute l'identifiant dans les réponses JSON. */
+    /** Publie les outils sur le serveur MCP. */
+    @Bean
+    ToolCallbackProvider outilsMcp(ma.enset.customer.mcp.OutilsClients outils) {
+        return MethodToolCallbackProvider.builder().toolObjects(outils).build();
+    }
+
     @Bean
     RepositoryRestConfigurer exposerIds() {
         return RepositoryRestConfigurer.withConfig((RepositoryRestConfiguration c) -> c.exposeIdsFor(Customer.class));

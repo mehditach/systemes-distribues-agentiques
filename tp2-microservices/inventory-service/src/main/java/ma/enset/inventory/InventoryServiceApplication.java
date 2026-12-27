@@ -1,5 +1,7 @@
 package ma.enset.inventory;
 
+import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 import ma.enset.inventory.entities.Product;
 import ma.enset.inventory.repositories.ProductRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -14,6 +16,12 @@ public class InventoryServiceApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(InventoryServiceApplication.class, args);
+    }
+
+    /** Publie les outils sur le serveur MCP. */
+    @Bean
+    ToolCallbackProvider outilsMcp(ma.enset.inventory.mcp.OutilsProduits outils) {
+        return MethodToolCallbackProvider.builder().toolObjects(outils).build();
     }
 
     @Bean

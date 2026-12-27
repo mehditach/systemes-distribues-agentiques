@@ -22,3 +22,10 @@
 - Dynamique (par défaut) : `http://localhost:8888/customer-service/api/customers`
 - Statique : `.\lancer.ps1 -ProfilGateway statique`, puis `http://localhost:8888/api/customers`
 - Facture complète : `http://localhost:8888/billing-service/api/bills/1`
+
+## Agent IA (MCP)
+
+customer-service, inventory-service et billing-service exposent des outils sur `/mcp`.
+`ai-agent-service` (port 8087) est le client MCP et utilise Ollama (`llama3.2:3b`), qui doit tourner.
+
+`http://localhost:8087/chat?message=Quel est le total de la facture du client Amine ?`
