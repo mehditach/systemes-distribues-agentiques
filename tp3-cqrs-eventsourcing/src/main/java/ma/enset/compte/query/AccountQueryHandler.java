@@ -19,14 +19,14 @@ public class AccountQueryHandler {
     }
 
     @QueryHandler
-    public List<CompteDto> traiter(GetAllAccountsQuery requete) {
-        return comptes.findAll().stream().map(CompteDto::de).toList();
+    public ListeComptes traiter(GetAllAccountsQuery requete) {
+        return new ListeComptes(comptes.findAll().stream().map(CompteDto::de).toList());
     }
 
     @QueryHandler
     public Releve traiter(GetAccountStatementQuery requete) {
         Account compte = comptes.findById(requete.id())
-                .orElseThrow(() -> new IllegalArgumentException("Account introuvable"));
+                .orElseThrow(() -> new IllegalArgumentException("Compte introuvable"));
         List<OperationDto> lignes = operations.findByCompteIdOrderById(requete.id()).stream()
                 .map(o -> new OperationDto(o.getDate(), o.getMontant(), o.getType(), null))
                 .toList();

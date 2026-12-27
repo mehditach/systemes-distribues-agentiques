@@ -20,6 +20,9 @@ public final class Requetes {
 
     public record OperationDto(Instant date, BigDecimal montant, TypeOperation type, BigDecimal soldeApres) {}
 
+    /** Enveloppe nécessaire pour que les éléments gardent leur type en JSON à travers Axon Server. */
+    public record ListeComptes(List<CompteDto> comptes) {}
+
     public record Releve(CompteDto compte, List<OperationDto> operations) {}
 
     private Requetes() {}

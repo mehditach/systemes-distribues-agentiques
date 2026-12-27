@@ -22,7 +22,7 @@ public class AccountQueryController {
 
     @GetMapping
     public CompletableFuture<List<CompteDto>> tous() {
-        return queryGateway.query(new GetAllAccountsQuery(), ResponseTypes.multipleInstancesOf(CompteDto.class));
+        return queryGateway.query(new GetAllAccountsQuery(), ListeComptes.class).thenApply(ListeComptes::comptes);
     }
 
     @GetMapping("/{id}/releve")
