@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>TP1 - Micro-service de gestion de comptes</title>
+<style>
+@page { size: A4; margin: 16mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 11pt; color: #1c1c1c; line-height: 1.45; margin: 0; }
+h1 { font-size: 20pt; margin: 0 0 4px; } h2 { font-size: 13.5pt; border-bottom: 2px solid #2b6cb0; padding-bottom: 3px; margin-top: 20px; break-after: avoid; }
+figure { margin: 10px 0 16px; break-inside: avoid; } img { width: 100%; border: 1px solid #bbb; } figcaption { font-size: 9.5pt; color: #555; text-align: center; }
+table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #bbb; padding: 4px 8px; text-align: left; vertical-align: top; }
+pre { background: #f3f3f3; padding: 8px; font-size: 9pt; white-space: pre-wrap; break-inside: avoid; }
+.entete { margin-bottom: 14px; color: #444; }
+</style></head><body>
+<h1>Activité Pratique N°1 : Implémentation d'un micro-service</h1>
+<div class="entete">Module : Systèmes Distribués Agentiques — Enseignant : M. Mohamed Youssfi<br>
+Étudiant : Elmehdi TACHTOUKT — Master II BDCC, ENSET Mohammedia — 2026-2027</div>
+
+<h2>1. Objectif</h2>
+<p>Développer un micro-service qui gère des comptes bancaires avec Spring Boot, et exposer ses fonctionnalités par une API REST, par Spring Data REST et par GraphQL.</p>
+<p><b>Technologies :</b> Java 17, Spring Boot 3.5, Spring Data JPA, base H2 en mémoire, Lombok, springdoc-openapi 2.8.13, Spring for GraphQL, Maven.</p>
+
+<h2>2. Architecture</h2>
+<table>
+<tr><th>Paquet</th><th>Rôle</th></tr>
+<tr><td>entities, enums</td><td>Entité JPA <code>Compte</code> (id, date de création, solde, type, devise) et projection</td></tr>
+<tr><td>repositories</td><td><code>CompteRepository</code> (Spring Data), avec recherche par type</td></tr>
+<tr><td>dto, mappers</td><td>Objets échangés avec le client et conversion depuis l'entité</td></tr>
+<tr><td>services</td><td>Couche métier <code>CompteService</code></td></tr>
+<tr><td>web</td><td>Contrôleurs REST et GraphQL, gestion des erreurs</td></tr>
+</table>
+
+<h2>3. Test de la couche DAO</h2>
+<p>Le test <code>CompteRepositoryTest</code> enregistre deux comptes et vérifie la recherche par identifiant et par type. Résultat de <code>mvn test</code> :</p>
+<pre>Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS</pre>
+
+<h2>4. Base de données H2</h2>
+<p>Dix comptes de démonstration sont créés au démarrage.</p>
+<figure><img src="captures/1-h2.jpg"><figcaption>Figure 1 : la table COMPTE dans la console H2</figcaption></figure>
+
+<h2>5. API REST et documentation Swagger</h2>
+<figure><img src="captures/2-swagger-rest.jpg"><figcaption>Figure 2 : les opérations du contrôleur REST (/api/comptes)</figcaption></figure>
+
+<h2>6. Spring Data REST et projection</h2>
+<figure><img src="captures/3-swagger-datarest.jpg"><figcaption>Figure 3 : l'API générée par Spring Data REST (/data/comptes)</figcaption></figure>
+<figure><img src="captures/4-projection.jpg"><figcaption>Figure 4 : la projection « resume » (id, type, solde)</figcaption></figure>
+
+<h2>7. Web service GraphQL</h2>
+<p>Le schéma définit les requêtes <code>comptes</code> et <code>compte</code>, et les mutations <code>ajouterCompte</code>, <code>modifierCompte</code> et <code>supprimerCompte</code>.</p>
+<figure><img src="captures/5-graphql.jpg"><figcaption>Figure 5 : liste des comptes dans GraphiQL</figcaption></figure>
+
+<h2>8. Conclusion</h2>
+<p>Le micro-service sépare la couche d'accès aux données, la couche métier et la couche web. L'usage des DTO évite d'exposer directement l'entité dans l'API REST et GraphQL. Il servira de base aux architectures micro-services des activités suivantes.</p>
+</body></html>
