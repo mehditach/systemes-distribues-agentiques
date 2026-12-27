@@ -1,0 +1,5 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+
+markdown table { width: 100%; border-collapse: collapse; }
+markdown th, markdown td { border: 1px solid #ced4da; padding: .25rem .5rem; }
