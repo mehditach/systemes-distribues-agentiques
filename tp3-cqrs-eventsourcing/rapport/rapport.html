@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>TP3 - Event Sourcing et CQRS</title>
+<style>
+@page { size: A4; margin: 15mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1c1c1c; line-height: 1.45; margin: 0; }
+h1 { font-size: 18pt; margin: 0 0 4px; } h2 { font-size: 13pt; border-bottom: 2px solid #2b6cb0; padding-bottom: 3px; margin-top: 18px; break-after: avoid; }
+figure { margin: 8px 0 14px; break-inside: avoid; text-align: center; } img { max-width: 100%; max-height: 105mm; border: 1px solid #bbb; } figcaption { font-size: 9pt; color: #555; }
+table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #bbb; padding: 4px 8px; text-align: left; }
+.entete { color: #444; }
+pre { background:#f4f4f4; border:1px solid #bbb; padding:8px; font-size:8pt; white-space:pre-wrap; }
+</style></head><body>
+<h1>Activité Pratique N°3 : Architecture pilotée par les événements (Event Sourcing et CQRS)</h1>
+<p class="entete">Module : Systèmes Distribués Agentiques — Enseignant : M. Mohamed Youssfi<br>
+Étudiant : Elmehdi TACHTOUKT — Master II BDCC, ENSET Mohammedia — 2026-2027<br>
+Code source : <a href="https://github.com/mehditach/systemes-distribues-agentiques/tree/main/tp3-cqrs-eventsourcing">https://github.com/mehditach/systemes-distribues-agentiques/tree/main/tp3-cqrs-eventsourcing</a></p>
+<h2>1. Objectif</h2>
+<p>Gérer des comptes bancaires avec les patterns CQRS et Event Sourcing : créer un compte, l'activer, le créditer, le débiter, changer son statut, consulter son relevé et suivre les opérations en temps réel.</p>
+<p><b>Technologies :</b> Java 21 (compilé avec le JDK 25), Spring Boot 3.5, Axon Framework 4.12, Axon Server, PostgreSQL 13, Docker Compose, Reactor (SSE), Swagger.</p>
+<h2>2. Architecture</h2>
+<table>
+<tr><th>Partie</th><th>Classes principales</th><th>Rôle</th></tr>
+<tr><td>Commandes</td><td>AccountCommandController, AccountAggregate</td><td>Vérifier les règles puis émettre des événements</td></tr>
+<tr><td>Événements</td><td>AccountCreatedEvent, AccountActivatedEvent, AccountCreditedEvent, AccountDebitedEvent, AccountStatusUpdatedEvent</td><td>Faits enregistrés dans l'Event Store</td></tr>
+<tr><td>Lecture</td><td>AccountEventHandler, AccountQueryHandler, AccountQueryController</td><td>Projeter les événements et répondre aux requêtes</td></tr>
+</table>
+<h2>3. Côté commande</h2>
+<p>Chaque requête REST devient une commande envoyée par le <code>CommandGateway</code>. L'agrégat décide (<code>@CommandHandler</code>) puis met à jour son état (<code>@EventSourcingHandler</code>). Règles : solde initial non négatif, compte activé, montant positif, solde suffisant. Trois tests unitaires avec <code>AggregateTestFixture</code> vérifient la création, le solde insuffisant et le compte suspendu.</p>
+<figure><img src="captures/1-application.jpg"><figcaption>Figure 1 : page de test — un débit supérieur au solde est refusé ; opérations reçues par SSE et historique des événements</figcaption></figure>
+<h2>4. API REST</h2>
+<figure><img src="captures/2-swagger.png"><figcaption>Figure 2 : les points d'accès dans Swagger UI</figcaption></figure>
+<h2>5. Event Store dans PostgreSQL</h2>
+<p>Sans Axon Server, les événements sont enregistrés en JSON dans la table <code>domain_event_entry</code>. Résultat d'une requête SQL sur cette table :</p>
+<pre>n |       evenement       |                           contenu                            
+---+-----------------------+--------------------------------------------------------------
+ 0 | AccountCreatedEvent   | {"id":"6dd9d916-666d-4b09-8744-542b08ccdca8","soldeInitial":
+ 1 | AccountActivatedEvent | {"id":"6dd9d916-666d-4b09-8744-542b08ccdca8","statut":"ACTIV
+ 2 | AccountCreditedEvent  | {"id":"6dd9d916-666d-4b09-8744-542b08ccdca8","montant":200,"
+ 3 | AccountDebitedEvent   | {"id":"6dd9d916-666d-4b09-8744-542b08ccdca8","montant":200,"
+(4 rows)</pre>
+<h2>6. Côté lecture et temps réel</h2>
+<p><code>AccountEventHandler</code> projette les événements dans les tables des comptes et des opérations. Les lectures passent par le <code>QueryGateway</code>. Chaque nouvelle opération est poussée au navigateur avec <code>QueryUpdateEmitter</code> et un flux <code>Flux</code> en Server-Sent Events (<code>/query/accounts/{id}/watch</code>).</p>
+<h2>7. Intégration d'Axon Server</h2>
+<p>Au lieu de modifier le <code>pom.xml</code>, le connecteur Axon Server est désactivé par défaut et activé par le profil <code>axonserver</code>. Ce profil utilise une base de lecture séparée, car les positions de suivi des événements diffèrent de celles de l'Event Store JPA.</p>
+<figure><img src="captures/3-axon-server.png"><figcaption>Figure 3 : l'application compte-cqrs connectée à Axon Server</figcaption></figure>
+<figure><img src="captures/4-axon-evenements.png"><figcaption>Figure 4 : les événements enregistrés par Axon Server</figcaption></figure>
+<h2>8. Lancement</h2>
+<pre>docker compose up -d
+mvnw clean package
+java -jar target/compte-cqrs-0.0.1-SNAPSHOT.jar --spring.profiles.active=axonserver</pre>
+<h2>9. Conclusion</h2>
+<p>La séparation entre écriture et lecture permet de garder tout l'historique d'un compte et de reconstruire les vues à partir des événements. Limite : les lectures sont mises à jour après l'écriture, donc avec un léger décalage.</p>
+</body></html>
