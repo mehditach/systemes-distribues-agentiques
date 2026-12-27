@@ -1,12 +1,14 @@
 // Prend les captures du rapport avec Edge sans fenêtre (services et Angular lancés).
-// Usage : node --experimental-websocket rapport/captures.mjs
-import { spawn } from 'node:child_process';
+// Usage : node --experimental-websocket rapport/captures.mjs [numéros, ex : 5 6 7]
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const OUT = new URL('./captures/', import.meta.url);
+const choix = process.argv.slice(2);
+const voulu = (n) => !choix.length || choix.includes(String(n));
 const NOM = 'Elmehdi TACHTOUKT';
 mkdirSync(OUT, { recursive: true });
 
@@ -56,35 +58,74 @@ async function capturer(nom) {
   console.log('OK', nom);
 }
 
-await ouvrir('http://localhost:8761', `document.body.innerText.includes('EBANK-CHATBOT-SERVICE')`);
-await capturer('1-eureka');
-await ouvrir('http://localhost:8057/swagger-ui/index.html', `document.body.innerText.includes('/accounts')`);
-await capturer('2-swagger');
-
-await ouvrir('http://localhost:4200/accounts', `document.querySelectorAll('tbody tr').length > 0`);
-await js(`document.querySelector('tbody button').click()`);
-await jusqua(`document.body.innerText.includes('Virement de')`);
-await capturer('3-angular-comptes');
-
-await ouvrir('http://localhost:4200/customers', `document.body.innerText.includes('Yassine')`);
-await capturer('4-angular-clients');
-
-await ouvrir('http://localhost:4200/bot', `!!document.querySelector('form input')`);
-const questions = [
-  'Quelle est la liste des clients ?',
-  'Quels sont les comptes du client 2 ? Réponds dans un tableau.',
-  'Fais un virement de 300 MAD du compte CPT-003 vers le compte CPT-004',
-  'Quelle est la capitale du Japon ?',
-];
-for (const q of questions) {
-  await js(`document.querySelector('form input').value = ${JSON.stringify(q)};
-            document.querySelector('form button').click()`);
-  await pause(1000);
-  await jusqua(`!document.querySelector('form button').disabled`);
-  await pause(500);
+if (voulu(1)) {
+  await ouvrir('http://localhost:8761', `document.body.innerText.includes('EBANK-CHATBOT-SERVICE')`);
+  await capturer('1-eureka');
 }
-console.log(await js(`document.querySelector('main').innerText`));
-await capturer('5-angular-chatbot');
+if (voulu(2)) {
+  await ouvrir('http://localhost:8057/swagger-ui/index.html', `document.body.innerText.includes('/accounts')`);
+  await capturer('2-swagger');
+}
+if (voulu(3)) {
+  await ouvrir('http://localhost:4200/accounts', `document.querySelectorAll('tbody tr').length > 0`);
+  await js(`document.querySelector('tbody button').click()`);
+  await jusqua(`document.body.innerText.includes('Virement de')`);
+  await capturer('3-angular-comptes');
+}
+if (voulu(4)) {
+  await ouvrir('http://localhost:4200/customers', `document.body.innerText.includes('Yassine')`);
+  await capturer('4-angular-clients');
+}
+if (voulu(5)) {
+  await ouvrir('http://localhost:4200/bot', `!!document.querySelector('form input')`);
+  const questions = [
+    'Quelle est la liste des clients ?',
+    'Quels sont les comptes du client 2 ? Réponds dans un tableau.',
+    'Fais un virement de 300 MAD du compte CPT-003 vers le compte CPT-004',
+    'Quelle est la capitale du Japon ?',
+  ];
+  for (const q of questions) {
+    await js(`document.querySelector('form input').value = ${JSON.stringify(q)};
+              document.querySelector('form button').click()`);
+    await pause(1000);
+    await jusqua(`!document.querySelector('form button').disabled`);
+    await pause(500);
+  }
+  console.log(await js(`document.querySelector('main').innerText`));
+  await capturer('5-angular-chatbot');
+}
+if (voulu(6)) {
+  // Sortie réelle du client MCP, affichée dans une page
+  const sortie = execFileSync(process.execPath, [new URL('./test-mcp.mjs', import.meta.url).pathname.slice(1)], { encoding: 'utf8' });
+  await ouvrir('about:blank', 'true');
+  await js(`document.body.style.background = '#fff'; document.body.innerHTML = '<pre style="background:#fff;color:#222;font:14px/1.45 Consolas;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 8px 50px"></pre>';
+    document.querySelector('pre').textContent = ${JSON.stringify('node rapport/test-mcp.mjs\n' + sortie)}`);
+  await capturer('6-mcp');
+}
+if (voulu(7)) {
+  await ouvrir('http://localhost:8057/swagger-ui/index.html', `document.body.innerText.includes('/accounts')`);
+  // Remplit les champs React de Swagger puis exécute la requête
+  const executer = async (operation, valeurs) => {
+    const bloc = `document.querySelector('[id$="-${operation}"]')`;
+    await js(`${bloc}.querySelector('.opblock-summary-control').click()`);
+    await jusqua(`!!${bloc}.querySelector('.try-out__btn')`);
+    await js(`${bloc}.querySelector('.try-out__btn').click()`);
+    await jusqua(`!!${bloc}.querySelector('.execute')`);
+    await js(`[...${bloc}.querySelectorAll('.parameters input[type=text], textarea.body-param__text')].forEach((champ, i) => {
+      const v = ${JSON.stringify(valeurs)}[i];
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), 'value').set.call(champ, v);
+      champ.dispatchEvent(new Event(champ.tagName === 'INPUT' ? 'input' : 'change', { bubbles: true })); })`);
+    await pause(500);
+    await js(`${bloc}.querySelector('.execute').click()`);
+    await jusqua(`!!${bloc}.querySelector('.live-responses-table')`);
+    await pause(500);
+    console.log(operation, await js(`${bloc}.querySelector('.live-responses-table tbody').innerText`));
+  };
+  await executer('versement', ['CPT-001', '{"amount": 100}']);
+  // Ne garde que l'opération testée dans l'image
+  await js(`document.querySelectorAll('.opblock:not(.is-open), .information-container, .scheme-container, section.models').forEach((e) => e.remove())`);
+  await capturer('7-swagger-test');
+}
 
 ws.close();
 edge.kill();

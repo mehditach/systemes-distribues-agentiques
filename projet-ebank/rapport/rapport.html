@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Projet - Elmehdi TACHTOUKT</title><style>
 @page{size:A4;margin:16mm} body{font:11pt/1.45 "Segoe UI",Arial;color:#222} h1{color:#0d6efd;margin-bottom:4px} h2{border-bottom:2px solid #0d6efd;padding-bottom:3px;margin-top:22px}
-table{border-collapse:collapse;width:100%} td,th{border:1px solid #bbb;padding:4px 8px;text-align:left} figure{margin:12px 0;break-inside:avoid;text-align:center} img{max-width:100%;max-height:210mm;border:1px solid #ccc} figcaption{font-style:italic;color:#555}
+table{border-collapse:collapse;width:100%} td,th{border:1px solid #bbb;padding:4px 8px;text-align:left} figure{margin:12px 0;break-inside:avoid;text-align:center} img{max-width:100%;max-height:210mm;border:1px solid #ccc} h3{margin:16px 0 4px} figcaption{font-style:italic;color:#555}
 pre{background:#f4f4f4;padding:8px;white-space:pre-wrap;font-size:9pt}</style></head><body>
 <h1>Projet : application bancaire en micro-services avec agent IA</h1>
 <p><b>Elmehdi TACHTOUKT</b> — Master II BDCC, ENSET Mohammedia — Systèmes Distribués Agentiques<br>
@@ -8,8 +8,8 @@ Code : https://github.com/mehditach/systemes-distribues-agentiques/tree/main/pro
 <h2>1. Architecture</h2>
 <pre>Angular 21 ──► Gateway (9999) ──► customer-service (8056)  ◄─┐
                     │          ──► ebank-service (8057) ── OpenFeign + Resilience4j
-                    └────────► ebank-chatbot-service (8058) ── MCP Streamable ──► les deux services
-Telegram / Discord ─────────► ebank-chatbot-service ──► Ollama (llama3.2:3b)
+                    └────────► ebank-chatbot-service (8058) ── MCP Streamable ──► les 2 services
+Telegram / Discord ─────────► ebank-chatbot-service ──► Gemini (ou Ollama en local)
 Services techniques : Eureka (8761), Config Server (8888)</pre>
 <table><tr><th>Module</th><th>Rôle</th></tr>
 <tr><td>discovery-service</td><td>Annuaire Eureka</td></tr><tr><td>config-service</td><td>Configuration centralisée (dossier config-repo)</td></tr>
@@ -20,6 +20,7 @@ Services techniques : Eureka (8761), Config Server (8888)</pre>
 <h2>2. Services métier</h2>
 <p>Chaque service a sa base H2. Avant de créer un compte, ebank-service vérifie que le client existe. Un virement est une seule transaction.</p>
 <figure><img src="captures/1-eureka.png"><figcaption>Services inscrits dans Eureka</figcaption></figure><figure><img src="captures/2-swagger.png"><figcaption>API des comptes (Swagger)</figcaption></figure>
+<figure><img src="captures/7-swagger-test.png"><figcaption>Test dans Swagger : versement de 100 MAD sur CPT-001 (solde de 5550 à 5650)</figcaption></figure>
 <h2>3. Tolérance aux pannes</h2>
 <p>Tests faits par la passerelle. customer-service est ensuite arrêté :</p>
 <pre>GET  /ebank-service/accounts/CPT-001      200  "customer":{"name":"Mohamed", ...}
@@ -33,13 +34,27 @@ POST /ebank-service/accounts              503  (compte non créé)</pre>
 <figure><img src="captures/3-angular-comptes.png"><figcaption>Comptes, relevé et création de compte</figcaption></figure><figure><img src="captures/4-angular-clients.png"><figcaption>Clients</figcaption></figure>
 <h2>5. Agent IA et MCP</h2>
 <p>Les méthodes métier annotées <code>@McpTool</code> sont les outils de l'agent. Hors sujet, il répond « JE NE SAIS PAS ».
-Le modèle est local (Ollama), sans clé d'API. mistral:7b a été essayé : trop lent sur cette machine et il n'appelait pas les outils.</p>
+Le modèle se choisit au lancement, sans changer le code :</p>
+<table><tr><th>Modèle</th><th>Observation sur cette machine</th></tr>
+<tr><td>Gemini (gemini-3.5-flash-lite)</td><td>Utilisé ici : niveau gratuit, 1 à 9 s par réponse, lit les photos</td></tr>
+<tr><td>Ollama (llama3.2:3b)</td><td>Local, sans clé : 44 à 83 s par réponse, pas de photos</td></tr>
+<tr><td>OpenAI (gpt-4o-mini)</td><td>Configuré, mais la clé fournie est refusée : expirée</td></tr></table>
+<p>Les clés et les tokens sont lus dans des variables d'environnement, jamais dans le code.</p>
+<h3>Test des micro-services avec un client MCP</h3>
+<p>Un petit client MCP (<code>rapport/test-mcp.mjs</code>) liste et appelle les outils directement, sans le chatbot ni le modèle.</p>
+<figure><img src="captures/6-mcp.png"><figcaption>Outils des deux services appelés par le client MCP</figcaption></figure>
+<h3>Test du chatbot</h3>
+<p>Par REST (<code>/chat</code>), puis dans Angular :</p>
 <figure><img src="captures/5-angular-chatbot.png"><figcaption>Conversation avec l'agent, dont un virement réel</figcaption></figure>
-<h2>6. Lancement</h2>
+<h2>6. Telegram et Discord</h2>
+<p>Les deux bots utilisent le même agent et les mêmes outils MCP. Sur Telegram, le bot accepte aussi une photo avec une question et la garde en mémoire pour la question suivante.</p>
+<figure><img src="captures/8-telegram-photo.png"><figcaption>Telegram : question sur une photo, puis question suivante sans renvoyer la photo</figcaption></figure><figure><img src="captures/9-telegram-clients.png"><figcaption>Telegram : liste des clients</figcaption></figure><figure><img src="captures/10-discord.png"><figcaption>Discord : liste des clients</figcaption></figure>
+<h2>7. Lancement</h2>
 <pre>.\mvnw.cmd clean package
-.\lancer.ps1          (Ollama doit tourner ; arrêt : .\arreter.ps1)
+.\enregistrer-cle.ps1 gemini   (une seule fois)
+.\lancer.ps1          (arrêt : .\arreter.ps1)
 cd angular-front ; npm install ; npx ng serve</pre>
-<h2>7. Limites</h2>
-<p>Telegram et Discord démarrent, mais aucun message n'est encore montré ici. Les photos et PDF ne sont pas traités.
-Pas encore de sécurité (Keycloak), de Kafka ni de déploiement Docker. Un petit modèle local peut se tromper.</p>
+<h2>8. Limites</h2>
+<p>Les photos sont acceptées seulement sur Telegram, et les PDF ne sont pas traités.
+Pas encore de sécurité (Keycloak), de Kafka ni de déploiement Docker. Un modèle d'IA peut se tromper. Avec Gemini, les messages sont envoyés à Google.</p>
 </body></html>
