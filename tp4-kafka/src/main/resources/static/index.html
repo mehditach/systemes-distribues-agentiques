@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><title>Analytics Kafka</title>
+<style>
+body { font-family: "Segoe UI", sans-serif; max-width: 860px; margin: 20px auto; padding: 0 12px; background: #f4f6f9; }
+.etudiant { float: right; background: gold; font-weight: bold; padding: 4px 10px; border-radius: 4px; }
+canvas { width: 100%; background: #fff; border: 1px solid #d5dbe3; }
+.p1 { color: #2b6cb0; } .p2 { color: #c2410c; } strong { font-size: 1.4rem; margin-right: 24px; }
+</style>
+</head>
+<body>
+<span class="etudiant">Elmehdi TACHTOUKT</span>
+<h1>Visites par page en temps réel</h1>
+<p>Fenêtre de 5 secondes, calculée par Kafka Streams.</p>
+<p><strong class="p1">P1 : <span id="p1">-</span></strong><strong class="p2">P2 : <span id="p2">-</span></strong></p>
+<canvas id="courbe" width="860" height="360"></canvas>
+<script>
+const toile = document.getElementById('courbe'), c = toile.getContext('2d');
+const historique = { P1: [], P2: [] }, couleurs = { P1: '#2b6cb0', P2: '#c2410c' };
+new EventSource('/analytics').onmessage = m => {
+  const totaux = JSON.parse(m.data);
+  document.getElementById('p1').textContent = totaux.P1;
+  document.getElementById('p2').textContent = totaux.P2;
+  for (const page in historique) {
+    historique[page].push(totaux[page]);
+    if (historique[page].length > 60) historique[page].shift();
+  }
+  const max = Math.max(10, ...historique.P1, ...historique.P2);
+  c.clearRect(0, 0, toile.width, toile.height);
+  c.fillStyle = '#555';
+  c.fillText(max, 4, 12);
+  for (const page in historique) {
+    c.strokeStyle = couleurs[page];
+    c.lineWidth = 2;
+    c.beginPath();
+    historique[page].forEach((v, i) => c.lineTo(30 + i * 14, 340 - v / max * 320));
+    c.stroke();
+  }
+};
+</script>
+</body>
+</html>

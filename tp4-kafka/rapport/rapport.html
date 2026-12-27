@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>TP4 - Kafka</title>
+<style>
+@page { size: A4; margin: 15mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1c1c1c; line-height: 1.45; margin: 0; }
+h1 { font-size: 18pt; margin: 0 0 4px; } h2 { font-size: 13pt; border-bottom: 2px solid #2b6cb0; padding-bottom: 3px; margin-top: 18px; break-after: avoid; }
+figure { margin: 8px 0 14px; break-inside: avoid; text-align: center; } img { max-width: 100%; max-height: 105mm; border: 1px solid #bbb; } figcaption { font-size: 9pt; color: #555; }
+table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #bbb; padding: 4px 8px; text-align: left; }
+.entete { color: #444; }
+pre { background:#f4f4f4; border:1px solid #bbb; padding:8px; font-size:8.5pt; white-space:pre-wrap; }
+</style></head><body>
+<h1>Activité Pratique N°4 : Apache Kafka et Spring Cloud Stream</h1>
+<p class="entete">Module : Systèmes Distribués Agentiques — Enseignant : M. Mohamed Youssfi<br>
+Étudiant : Elmehdi TACHTOUKT — Master II BDCC, ENSET Mohammedia — 2026-2027<br>
+Code source : <a href="https://github.com/mehditach/systemes-distribues-agentiques/tree/main/tp4-kafka">https://github.com/mehditach/systemes-distribues-agentiques/tree/main/tp4-kafka</a></p>
+<h2>1. Objectif</h2>
+<p>Utiliser un broker Kafka, puis construire avec Spring Cloud Stream un producteur, un consommateur, un fournisseur, un traitement de flux avec Kafka Streams et une page web en temps réel.</p>
+<p><b>Technologies :</b> Apache Kafka 3.9.1, Zookeeper, Docker (Confluent 7.9.0), Java 21 (JDK 25), Spring Boot 3.5, Spring Cloud 2025.0 (Stream, Kafka Streams).</p>
+<h2>2. Kafka installé sur la machine (Windows)</h2>
+<pre>bin\windows\zookeeper-server-start.bat config\zookeeper.properties
+set KAFKA_HEAP_OPTS=-Xmx1G -Xms512M
+bin\windows\kafka-server-start.bat config\server.properties</pre>
+<p>Sous Windows 11, définir <code>KAFKA_HEAP_OPTS</code> évite l'appel à la commande <code>wmic</code>, absente du système. Le dossier de Kafka doit aussi avoir un chemin court.</p>
+<p>Test avec <code>kafka-console-producer</code> puis <code>kafka-console-consumer</code> sur le topic R1 :</p>
+<pre>Bonjour Kafka - Elmehdi TACHTOUKT</pre>
+<h2>3. Kafka avec Docker</h2><p>Le fichier <code>docker-compose.yml</code> lance Zookeeper et le broker.</p>
+<pre>broker running confluentinc/cp-kafka:7.9.0
+zookeeper running confluentinc/cp-zookeeper:7.9.0</pre>
+<p>Même test dans le conteneur du broker :</p>
+<pre>Bonjour Kafka Docker - Elmehdi TACHTOUKT</pre>
+<h2>4. Services Spring Cloud Stream</h2>
+<table>
+<tr><th>Service</th><th>Classe</th><th>Topic</th></tr>
+<tr><td>Producer (REST)</td><td>PageEventController : GET /publish/{topic}/{page}</td><td>au choix</td></tr>
+<tr><td>Consumer</td><td>ConsumerService</td><td>lit R1</td></tr>
+<tr><td>Supplier</td><td>SupplierService : un événement toutes les 200 ms</td><td>écrit R2</td></tr>
+<tr><td>Data Analytics</td><td>AnalyticsService (Kafka Streams)</td><td>lit R2, écrit R3</td></tr>
+<tr><td>Application web</td><td>AnalyticsController (SSE) et index.html</td><td>lit le state store</td></tr>
+</table>
+<p>Ces services sont réunis dans une seule application Spring Boot.</p>
+<h2>5. Producer et Consumer</h2><p>Réponse du producteur :</p>
+<pre>{"name":"P1","user":"U1","date":"2026-12-27T14:40:06.855+00:00","duration":1379}</pre>
+<p>Ligne affichée par le consommateur :</p>
+<pre>Événement reçu : PageEvent[name=P1, user=U1, date=Sun Dec 27 15:40:06 GMT+01:00 2026, duration=1379]
+</pre>
+<h2>6. Analytics avec Kafka Streams</h2><p>Les visites de plus de 100 ms sont comptées par page sur des fenêtres de 5 secondes. Contenu du topic R3 (page, nombre) :</p>
+<pre>P2	12
+P1	1
+P2	2
+P2	5
+P1	3
+P1	6
+Processed a total of 6 messages
+</pre>
+<h2>7. Page web en temps réel</h2>
+<figure><img src="captures/1-analytics.jpg"><figcaption>Figure 1 : compteurs des pages P1 et P2, mis à jour chaque seconde</figcaption></figure>
+<h2>8. Conclusion</h2>
+<p>Kafka découple les producteurs des consommateurs. Kafka Streams calcule des statistiques en continu sans base de données externe, et la page web les affiche en direct. Limite : un seul broker, donc pas de tolérance aux pannes.</p>
+</body></html>
