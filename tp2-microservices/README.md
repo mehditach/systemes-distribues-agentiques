@@ -34,3 +34,15 @@ customer-service, inventory-service et billing-service exposent des outils sur `
 
 Les tokens sont lus dans les variables d'environnement `TELEGRAM_BOT_TOKEN` et `DISCORD_BOT_TOKEN`.
 Ils ne sont jamais écrits dans le code.
+
+## Client Angular
+
+Les appels passent par la gateway (`proxy.conf.json`).
+
+```powershell
+cd angular-client
+npm install
+npm start
+```
+
+Puis ouvrir http://localhost:4200

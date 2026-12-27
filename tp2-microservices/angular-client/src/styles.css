@@ -1,0 +1,15 @@
+body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #f4f6f9; color: #1c2430; }
+header { display: flex; gap: 24px; align-items: center; padding: 12px 24px; background: #1f3a5f; color: #fff; }
+nav { display: flex; gap: 8px; flex: 1; }
+nav a { color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 6px; }
+nav a.actif { background: #3b6ea8; }
+.etudiant { background: gold; color: #000; font-weight: bold; padding: 4px 10px; border-radius: 4px; }
+main { max-width: 800px; margin: 24px auto; padding: 0 16px; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { border: 1px solid #d5dbe3; padding: 8px 12px; text-align: left; }
+h2 { font-size: 1.05rem; }
+.bulle { background: #fff; padding: 10px 14px; border-radius: 10px; width: fit-content; max-width: 80%; white-space: pre-wrap; }
+.bulle.moi { background: #3b6ea8; color: #fff; margin-left: auto; }
+form { display: flex; gap: 8px; }
+input { flex: 1; padding: 10px; }
+button { padding: 10px 18px; }

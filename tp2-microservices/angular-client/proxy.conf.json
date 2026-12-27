@@ -1,0 +1,6 @@
+{
+  "/customer-service": { "target": "http://localhost:8888" },
+  "/inventory-service": { "target": "http://localhost:8888" },
+  "/billing-service": { "target": "http://localhost:8888" },
+  "/ai-agent-service": { "target": "http://localhost:8888" }
+}
