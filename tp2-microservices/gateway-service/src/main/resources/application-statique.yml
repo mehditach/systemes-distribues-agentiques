@@ -1,0 +1,19 @@
+# Configuration statique du routage : lancer avec --spring.profiles.active=statique
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: clients
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/customers/**
+            - id: produits
+              uri: http://localhost:8082
+              predicates:
+                - Path=/api/products/**
+            - id: factures
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/bills/**
