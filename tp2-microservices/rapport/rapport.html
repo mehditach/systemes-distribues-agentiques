@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>TP2 - Architecture micro-services</title>
+<style>
+@page { size: A4; margin: 15mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1c1c1c; line-height: 1.45; margin: 0; }
+h1 { font-size: 18pt; margin: 0 0 4px; } h2 { font-size: 13pt; border-bottom: 2px solid #2b6cb0; padding-bottom: 3px; margin-top: 18px; break-after: avoid; }
+figure { margin: 8px 0 14px; break-inside: avoid; text-align: center; } img { max-width: 100%; max-height: 105mm; border: 1px solid #bbb; } figcaption { font-size: 9pt; color: #555; }
+table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #bbb; padding: 4px 8px; text-align: left; }
+.entete { color: #444; }
+</style></head><body>
+<h1>Activité Pratique N°2 : Mise en œuvre d'une architecture micro-services</h1>
+<p class="entete">Module : Systèmes Distribués Agentiques — Enseignant : M. Mohamed Youssfi<br>
+Étudiant : Elmehdi TACHTOUKT — Master II BDCC, ENSET Mohammedia — 2026-2027<br>
+Code source : <a href="https://github.com/mehditach/systemes-distribues-agentiques/tree/main/tp2-microservices">https://github.com/mehditach/systemes-distribues-agentiques/tree/main/tp2-microservices</a></p>
+
+<h2>1. Objectif</h2>
+<p>Créer une application à base de micro-services qui gère des factures contenant des produits et appartenant à un client, puis la rendre agentique avec un agent IA conversationnel connecté aux micro-services par MCP.</p>
+<p><b>Technologies :</b> Java 17, Spring Boot 3.5, Spring Cloud 2025.0, Spring AI 1.1, MCP, Ollama (llama3.2:3b), JDA (Discord), API Telegram, Angular 19.</p>
+
+<h2>2. Architecture</h2>
+<table>
+<tr><th>Service</th><th>Port</th><th>Rôle</th></tr>
+<tr><td>discovery-service</td><td>8761</td><td>Annuaire Eureka</td></tr>
+<tr><td>config-service</td><td>9999</td><td>Configuration centralisée (dossier config-repo)</td></tr>
+<tr><td>customer-service</td><td>8081</td><td>Gestion des clients, outils MCP</td></tr>
+<tr><td>inventory-service</td><td>8082</td><td>Gestion des produits, outils MCP</td></tr>
+<tr><td>billing-service</td><td>8083</td><td>Facturation avec OpenFeign, outils MCP</td></tr>
+<tr><td>gateway-service</td><td>8888</td><td>Spring Cloud Gateway</td></tr>
+<tr><td>ai-agent-service</td><td>8087</td><td>Agent IA, client MCP, bots Telegram et Discord</td></tr>
+<tr><td>angular-client</td><td>4200</td><td>Interface web, passe par la gateway</td></tr>
+</table>
+
+<h2>3. Micro-services clients et produits</h2>
+<p>Chaque service a sa propre base H2 et expose son API avec Spring Data REST.</p>
+<figure><img src="captures/1-clients.png"><figcaption>Figure 1 : customer-service — http://localhost:8081/api/customers</figcaption></figure>
+<figure><img src="captures/2-produits.png"><figcaption>Figure 2 : inventory-service — http://localhost:8082/api/products</figcaption></figure>
+<h2>4. Gateway : routage statique</h2><p>Avec le profil « statique », chaque route est déclarée dans le fichier YAML.</p>
+<figure><img src="captures/3-gateway-statique.png"><figcaption>Figure 3 : accès aux clients par une route statique  — http://localhost:8889/api/customers (port 8889 utilisé pour le test)</figcaption></figure>
+<h2>5. Annuaire Eureka et routage dynamique</h2><p>Les services s’inscrivent dans Eureka et la gateway déduit les routes de leurs noms.</p>
+<figure><img src="captures/5-eureka.png"><figcaption>Figure 4 : les services enregistrés dans Eureka</figcaption></figure>
+<figure><img src="captures/6-gateway-dynamique.png"><figcaption>Figure 5 : accès par le nom du service — http://localhost:8888/customer-service/api/customers</figcaption></figure>
+<h2>6. Service de facturation avec OpenFeign</h2><p>billing-service interroge les deux autres services pour compléter la facture.</p>
+<figure><img src="captures/7-facture.png"><figcaption>Figure 6 : une facture avec son client et ses produits — http://localhost:8888/billing-service/api/bills/1</figcaption></figure>
+<h2>7. Service de configuration</h2>
+<figure><img src="captures/8-configuration.png"><figcaption>Figure 7 : configuration servie à billing-service — http://localhost:9999/billing-service/default</figcaption></figure>
+<h2>8. Agent IA et MCP</h2><p>Les trois services métier publient des outils MCP. L’agent choisit l’outil adapté à la question. Le total d’une facture est calculé par billing-service et non par le modèle.</p>
+<figure><img src="captures/9-agent.png"><figcaption>Figure 8 : question posée à l’agent — http://localhost:8087/chat?message=…</figcaption></figure>
+<h2>9. Clients Telegram et Discord</h2><p>Les tokens sont lus dans des variables d’environnement et ne figurent pas dans le code. Sur un serveur Discord, le bot ne répond qu’aux messages privés ou lorsqu’il est mentionné.</p>
+<figure><img src="captures/10-telegram.png"><figcaption>Figure 9 : réponse du bot Telegram</figcaption></figure>
+<figure><img src="captures/10-discord.png"><figcaption>Figure 10 : réponse du bot Discord</figcaption></figure>
+<h2>10. Client Angular</h2>
+<figure><img src="captures/11-angular-clients.jpg"><figcaption>Figure 11 : liste des clients</figcaption></figure>
+<figure><img src="captures/11-angular-produits.jpg"><figcaption>Figure 12 : liste des produits</figcaption></figure>
+<figure><img src="captures/11-angular-factures.jpg"><figcaption>Figure 13 : les factures et leurs totaux</figcaption></figure>
+<figure><img src="captures/11-angular-chat.jpg"><figcaption>Figure 14 : conversation avec l’assistant</figcaption></figure>
+<h2>11. Conclusion</h2>
+<p>L'application sépare les clients, les produits et la facturation en services indépendants, découverts par Eureka et exposés par une gateway. Avec MCP, les mêmes services deviennent des outils utilisables par un agent IA, accessible depuis le web, Telegram et Discord. Limite observée : le modèle local est petit et peut se tromper sur des questions complexes ; les montants doivent être vérifiés.</p>
+</body></html>
