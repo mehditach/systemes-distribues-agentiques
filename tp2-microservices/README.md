@@ -29,3 +29,8 @@ customer-service, inventory-service et billing-service exposent des outils sur `
 `ai-agent-service` (port 8087) est le client MCP et utilise Ollama (`llama3.2:3b`), qui doit tourner.
 
 `http://localhost:8087/chat?message=Quel est le total de la facture du client Amine ?`
+
+## Clients Telegram et Discord
+
+Les tokens sont lus dans les variables d'environnement `TELEGRAM_BOT_TOKEN` et `DISCORD_BOT_TOKEN`.
+Ils ne sont jamais écrits dans le code.

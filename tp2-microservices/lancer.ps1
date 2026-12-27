@@ -2,6 +2,11 @@
 # Prerequis : .\mvnw.cmd clean package
 param([string]$Java = "java", [string]$ProfilGateway = "", [switch]$Attendre)
 Set-Location $PSScriptRoot
+# Tokens des bots : lus dans les variables d'environnement de l'utilisateur, jamais dans le code
+foreach ($n in "TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN") {
+    $v = [Environment]::GetEnvironmentVariable($n, "User")
+    if ($v) { Set-Item "env:$n" $v }
+}
 New-Item -ItemType Directory -Force logs | Out-Null
 
 function Start-Service2($nom, $options = @()) {
