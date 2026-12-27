@@ -1,12 +1,16 @@
 # Lance les services du projet dans le bon ordre. Arret : .\arreter.ps1
 # Prerequis : .\mvnw.cmd clean package
-param([string]$Java = "java", [switch]$Attendre)
+param([string]$Java = "java", [ValidateSet("auto", "openai", "ollama")][string]$Modele = "auto", [switch]$Attendre)
 Set-Location $PSScriptRoot
-# Tokens des bots : lus dans les variables d'environnement de l'utilisateur, jamais dans le code
-foreach ($n in "TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN") {
+# Tokens et cle : lus dans les variables d'environnement de l'utilisateur, jamais dans le code
+foreach ($n in "TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN", "EBANK_OPENAI_KEY") {
     $v = [Environment]::GetEnvironmentVariable($n, "User")
     if ($v) { Set-Item "env:$n" $v }
 }
+# auto : OpenAI si une cle est enregistree, sinon Ollama
+if ($Modele -eq "auto") { $Modele = if ($env:EBANK_OPENAI_KEY) { "openai" } else { "ollama" } }
+$env:MODELE_IA = $Modele
+Write-Host "Modele IA : $Modele"
 New-Item -ItemType Directory -Force logs | Out-Null
 
 function Start-Module2($nom) {
@@ -28,7 +32,7 @@ $p += Start-Module2 "customer-service"
 $p += Start-Module2 "ebank-service"
 $p += Start-Module2 "gateway-service"
 Wait-Port 8056; Wait-Port 8057; Wait-Port 9999
-# Le chatbot demarre en dernier : les serveurs MCP doivent etre prets (Ollama doit tourner)
+# Le chatbot demarre en dernier : les serveurs MCP doivent etre prets (avec le modele ollama, Ollama doit tourner)
 if (Test-Path "ebank-chatbot-service/target/ebank-chatbot-service-0.0.1-SNAPSHOT.jar") {
     $p += Start-Module2 "ebank-chatbot-service"; Wait-Port 8058
 }
